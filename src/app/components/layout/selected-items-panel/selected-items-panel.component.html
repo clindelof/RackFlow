@@ -1,0 +1,62 @@
+<section class="components-panel">
+  <h2 class="templates-title">Selected Items</h2>
+  <section class="selection-summary">
+    <div class="selection-summary__stats" aria-label="Design totals">
+      <span class="selection-summary__chip"><strong>{{ totalRooms }}</strong> room{{ totalRooms === 1 ? '' : 's' }}</span>
+      <span class="selection-summary__chip"><strong>{{ totalRacks }}</strong> rack{{ totalRacks === 1 ? '' : 's' }}</span>
+      <span class="selection-summary__chip"><strong>{{ items.length }}</strong> item{{ items.length === 1 ? '' : 's' }}</span>
+      <span class="selection-summary__chip"><strong>{{ totalEndpoints }}</strong> endpoint{{ totalEndpoints === 1 ? '' : 's' }}</span>
+    </div>
+    <article class="selection-summary__guidance" *ngIf="nextActionTitle">
+      <p class="selection-summary__eyebrow">Next Recommended Action</p>
+      <p class="selection-summary__title">{{ nextActionTitle }}</p>
+      <p class="selection-summary__detail" *ngIf="nextActionDetail">{{ nextActionDetail }}</p>
+    </article>
+  </section>
+  <section class="placed-list" *ngIf="items.length > 0">
+    <app-placed-item-card
+      *ngFor="let item of items; trackBy: trackByPlacedItemId"
+      [item]="item"
+      [isMovingItem]="isMovingItem(item.id)"
+      [hasPortTracking]="hasPortTracking(item)"
+      [assignedPortCount]="getAssignedPortCount(item)"
+      [assignablePortCapacity]="getAssignablePortCapacity(item)"
+      [isPoeSwitch]="isPoeSwitch(item)"
+      [poeUsed]="getPoeUsed(item)"
+      [poeBudget]="getPoeBudget(item)"
+      [poeRemaining]="getPoeRemaining(item)"
+      [isPoeOverBudget]="isPoeOverBudget(item)"
+      [placementLabel]="getPlacementLabel(item)"
+      [placementDescription]="getPlacementDescription(item)"
+      (dragstart)="itemDragStart.emit({ itemId: item.id, event: $event })"
+      (dragend)="itemDragEnd.emit()"
+      (selectItem)="selectItem.emit($event)"
+      (move)="moveItem.emit($event)"
+      (remove)="removeItem.emit($event)"
+    ></app-placed-item-card>
+  </section>
+  <section class="selected-empty" *ngIf="items.length === 0">
+    <p class="selected-empty__title">No hardware placed yet.</p>
+    <p class="selected-empty__detail">Use the middle builder panel to choose a template and place the first device in the active rack.</p>
+  </section>
+
+  <section class="topology-tools">
+    <div class="topology-tools__header">
+      <h3 class="topology-tools__title">Topology Tools</h3>
+    </div>
+    <div class="placement-actions">
+      <button type="button" class="action-btn network-toggle-btn" (click)="openNetworkMapVisual.emit()">
+        View Visual Network Map
+      </button>
+      <button type="button" class="action-btn" (click)="printNetworkTopology.emit()">
+        Print Network Topology
+      </button>
+    </div>
+    <p class="topology-tools__status" *ngIf="networkMap.trunks.length > 0 || networkMap.branches.length > 0">
+      Topology available. Open the visual map to inspect rooms, racks, and cross-room routes.
+    </p>
+    <p class="topology-tools__status" *ngIf="networkMap.trunks.length === 0 && networkMap.branches.length === 0">
+      No topology discovered yet.
+    </p>
+  </section>
+</section>

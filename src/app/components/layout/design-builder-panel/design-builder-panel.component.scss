@@ -1,0 +1,104 @@
+.selected-panel {
+  background: linear-gradient(180deg, var(--rf-surface) 0%, var(--rf-surface-muted) 100%);
+  border: 1px solid var(--rf-border);
+  border-radius: 12px;
+  box-sizing: border-box;
+  box-shadow: var(--rf-shadow);
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  padding: 0.9rem;
+  padding-bottom: 1.75rem;
+  scroll-padding-bottom: 1.75rem;
+}
+
+.context-card {
+  background: linear-gradient(135deg, rgba(0, 184, 255, 0.12), rgba(49, 215, 138, 0.1));
+  border: 1px solid rgba(0, 184, 255, 0.24);
+  border-radius: 12px;
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+  padding: 0.85rem 0.9rem;
+}
+
+.context-card__eyebrow {
+  color: var(--rf-brand);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.context-card__title,
+.context-card__meta,
+.context-card__helper {
+  margin: 0;
+}
+
+.context-card__title {
+  font-size: 1.1rem;
+}
+
+.context-card__meta {
+  color: var(--rf-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.context-card__helper {
+  color: var(--rf-text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.builder-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 1rem 0 0.9rem;
+}
+
+.builder-tab {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+  color: var(--rf-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  gap: 0.4rem;
+  padding: 0.48rem 0.8rem;
+}
+
+.builder-tab--active {
+  background: linear-gradient(135deg, rgba(0, 184, 255, 0.18), rgba(49, 215, 138, 0.12));
+  border-color: rgba(0, 184, 255, 0.3);
+  color: var(--rf-text);
+}
+
+.builder-tab__count {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.74rem;
+  justify-content: center;
+  min-width: 1.4rem;
+  padding: 0.1rem 0.35rem;
+}
+
+.builder-tab-panel {
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .selected-panel {
+    height: auto;
+  }
+}

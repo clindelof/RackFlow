@@ -1,0 +1,91 @@
+<section class="item-modal-backdrop" *ngIf="isOpen" (click)="close.emit()">
+  <article class="item-modal item-modal-loading" *ngIf="isLoading" (click)="$event.stopPropagation()">
+    <header class="item-modal-header">
+      <h3 class="item-modal-title">Loading Item Details</h3>
+      <button type="button" class="item-modal-close" (click)="close.emit()" aria-label="Close item details">x</button>
+    </header>
+    <div class="item-modal-loading-body">
+      <span class="item-modal-spinner" aria-hidden="true"></span>
+      <p class="item-modal-loading-text">
+        Loading details for <strong>{{ pendingItem?.customName ?? 'selected item' }}</strong>...
+      </p>
+    </div>
+  </article>
+
+  <article class="item-modal" *ngIf="!isLoading && selectedItem as modalItem" (click)="$event.stopPropagation()">
+    <header class="item-modal-header">
+      <h3 class="item-modal-title">{{ modalItem.customName }}</h3>
+      <button type="button" class="item-modal-close" (click)="close.emit()" aria-label="Close item details">x</button>
+    </header>
+    <div class="item-modal-columns">
+      <section class="item-modal-left">
+        <p class="item-modal-subtitle">{{ getPlacementLabel(modalItem) }}</p>
+        <div class="item-modal-grid">
+          <p><strong>Rack position:</strong> {{ getModalItemRackSpan(modalItem) }}</p>
+          <p><strong>Category:</strong> {{ getTemplateCategoryLabel(modalItem) }}</p>
+          <p *ngIf="hasPortTracking(modalItem)">
+            <strong>Ports:</strong> {{ getAssignedPortCount(modalItem) }} / {{ getAssignablePortCapacity(modalItem) }} used
+          </p>
+          <p *ngIf="isPoeSwitch(modalItem)">
+            <strong>PoE:</strong> {{ getPoeUsed(modalItem) }}W / {{ getPoeBudget(modalItem) }}W
+          </p>
+        </div>
+        <div class="item-modal-form-grid">
+          <label class="field-label compact">Name</label>
+          <input class="field-input compact" [ngModel]="modalItem.customName" (ngModelChange)="updateItemName(modalItem.id, $event)" />
+          <label class="field-label compact">Description</label>
+          <textarea
+            class="field-input field-textarea compact"
+            [ngModel]="modalItem.customDescription"
+            (ngModelChange)="updateItemDescription(modalItem.id, $event)"
+          ></textarea>
+          <ng-container *ngIf="isSwitchItem(modalItem)">
+            <label class="field-label compact">Switch Role</label>
+            <select
+              class="field-input compact"
+              [ngModel]="modalItem.switchRole ?? 'access'"
+              (ngModelChange)="updateItemSwitchRole(modalItem.id, $any($event))"
+            >
+              <option value="core">Core</option>
+              <option value="access">Access</option>
+            </select>
+          </ng-container>
+          <label class="field-label compact">Replace Template</label>
+          <select class="field-input compact" [ngModel]="modalItem.templateId" (ngModelChange)="replaceItemTemplate(modalItem.id, $event)">
+            <option *ngFor="let template of getReplacementTemplates(modalItem); trackBy: trackByTemplateId" [value]="template.id">
+              {{ template.name }} ({{ template.heightU }}U<span *ngIf="template.ports">, {{ template.ports }} ports</span>)
+            </option>
+          </select>
+        </div>
+      </section>
+
+      <section class="item-modal-right">
+        <div class="item-modal-ports" *ngIf="hasPortTracking(modalItem)">
+          <label class="field-label compact">Port Assignments</label>
+          <div class="item-modal-ports-grid" (scroll)="onPortListScroll($event)">
+            <div class="item-modal-port-spacer" [style.height.px]="getPortVirtualTopSpacer(modalItem)" aria-hidden="true"></div>
+            <div class="item-modal-port-row" *ngFor="let port of getVisiblePortNumbers(modalItem); trackBy: trackByPortNumber">
+              <span class="item-modal-port-label">Port {{ port }}</span>
+              <div class="item-modal-port-sides" [class.dual-sided]="isPatchPanel(modalItem)">
+                <div class="item-modal-port-side-row" *ngFor="let side of getPortSidesForItem(modalItem); trackBy: trackByPortSide">
+                  <span class="item-modal-port-side-label">{{ getPortSideLabel(side) }}</span>
+                  <select
+                    class="field-input compact"
+                    [ngModel]="getPortLinkValue(modalItem, port, side)"
+                    (ngModelChange)="updatePortLink(modalItem.id, port, $event, side)"
+                  >
+                    <option value="">Not Connected</option>
+                    <option *ngFor="let endpoint of getPrecomputedLinkableEndpoints(modalItem, port, side); trackBy: trackByEndpointValue" [value]="endpoint.value">
+                      {{ endpoint.label }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="item-modal-port-spacer" [style.height.px]="getPortVirtualBottomSpacer(modalItem)" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </article>
+</section>

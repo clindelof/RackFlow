@@ -1,0 +1,17 @@
+<div class="placed-row" draggable="true" (click)="selectItem.emit(item.id)">
+  <div class="placed-main">
+    <p class="placed-title">{{ placementLabel }} at {{ item.startUnit }}U</p>
+    <p class="placed-description">{{ placementDescription }}</p>
+    <p class="port-summary" *ngIf="hasPortTracking">
+      Ports utilized: {{ assignedPortCount }} / {{ assignablePortCapacity }}
+    </p>
+    <p class="port-summary" *ngIf="isPoeSwitch" [class.fit-warning]="isPoeOverBudget" [class.fit-ok]="!isPoeOverBudget">
+      PoE usage: {{ poeUsed }}W / {{ poeBudget }}W (remaining {{ poeRemaining }}W)
+    </p>
+  </div>
+
+  <div class="placed-actions">
+    <button type="button" class="mini-btn" [class.active]="isMovingItem" (click)="move.emit(item.id); $event.stopPropagation()">Move</button>
+    <button type="button" class="mini-btn danger" (click)="remove.emit(item.id); $event.stopPropagation()">Remove</button>
+  </div>
+</div>

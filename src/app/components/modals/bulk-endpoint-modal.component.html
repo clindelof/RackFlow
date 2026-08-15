@@ -1,0 +1,72 @@
+<section class="item-modal-backdrop" *ngIf="isOpen" (click)="close.emit()">
+  <article class="item-modal camera-bulk-modal" (click)="$event.stopPropagation()">
+    <header class="item-modal-header">
+      <h3 class="item-modal-title">{{ title }}</h3>
+      <button type="button" class="item-modal-close" (click)="close.emit()" [attr.aria-label]="'Close ' + title">x</button>
+    </header>
+    <div class="item-modal-columns">
+      <section class="item-modal-left">
+        <p class="item-modal-subtitle">{{ subtitle }}</p>
+        <div class="placement-actions">
+          <button type="button" class="action-btn" (click)="addRow.emit()">{{ addRowLabel }}</button>
+          <button type="button" class="action-btn primary" (click)="apply.emit()">{{ applyLabel }}</button>
+        </div>
+        <p class="external-status fit-warning" *ngIf="errorMessage">{{ errorMessage }}</p>
+      </section>
+
+      <section class="item-modal-right">
+        <div class="item-modal-ports">
+          <div class="item-modal-ports-grid">
+            <div class="camera-bulk-head" *ngIf="showPoeControls && drafts.length > 0">
+              <span>ID</span>
+              <span>Name</span>
+              <span>Description</span>
+              <span>PoE W</span>
+              <span>PoE</span>
+              <span>Connection</span>
+              <span>Action</span>
+            </div>
+            <div class="ethernet-bulk-head" *ngIf="!showPoeControls && drafts.length > 0">
+              <span>ID</span>
+              <span>Name</span>
+              <span>Description</span>
+              <span>Connection</span>
+              <span>Action</span>
+            </div>
+
+            <div [class.camera-bulk-row]="showPoeControls" [class.ethernet-bulk-row]="!showPoeControls" *ngFor="let draft of drafts; trackBy: trackByDraftId">
+              <span class="camera-bulk-id">{{ draft.endpointId ?? 'New' }}</span>
+              <input class="field-input compact" [(ngModel)]="draft.name" [placeholder]="showPoeControls ? 'Endpoint name' : 'Ethernet jack name'" />
+              <input class="field-input compact" [(ngModel)]="draft.description" placeholder="Description" />
+
+              <ng-container *ngIf="showPoeControls">
+                <input class="field-input compact" type="number" min="0" step="0.1" [(ngModel)]="draft.poeDrawWatts" />
+                <label class="checkbox-row camera-bulk-poe">
+                  <input type="checkbox" [(ngModel)]="draft.requiresPoe" />
+                  <span>{{ draft.requiresPoe ? 'Yes' : 'No' }}</span>
+                </label>
+              </ng-container>
+
+              <select class="field-input compact" [(ngModel)]="draft.connection">
+                <option *ngFor="let option of getConnectionOptions(draft); trackBy: trackByOptionValue" [value]="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+
+              <button
+                type="button"
+                class="mini-btn danger"
+                *ngIf="draft.endpointId === null"
+                (click)="removeUnsavedRow.emit(draft.draftId)"
+              >
+                Remove
+              </button>
+            </div>
+
+            <p class="external-status" *ngIf="drafts.length === 0">{{ emptyMessage }}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </article>
+</section>

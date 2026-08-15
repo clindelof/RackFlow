@@ -1,0 +1,32 @@
+<section class="preview" aria-live="polite">
+  <div class="rack-shell" role="img" [attr.aria-label]="selectedRackUnits + 'U rack representation'">
+    <div class="rack-rails">
+      <div class="rack-slots">
+        <button
+          class="rack-slot"
+          type="button"
+          *ngFor="let unit of rackUnitNumbers; trackBy: trackByRackUnit"
+          [class.selected]="selectedUnit === unit"
+          [class.occupied]="unitIsOccupied(unit)"
+          [class.occupied-start]="!!itemStartsAtUnit(unit)"
+          [class.occupied-end]="itemEndsAtUnit(unit)"
+          [class.drag-over]="dragOverUnit === unit"
+          [attr.draggable]="itemStartsAtUnit(unit) ? true : null"
+          [attr.aria-label]="'Select rack unit ' + unit"
+          (click)="selectUnit.emit(unit)"
+          (dragstart)="itemStartsAtUnit(unit) && itemDragStart.emit({ itemId: itemStartsAtUnit(unit)!.id, event: $event })"
+          (dragend)="itemDragEnd.emit()"
+          (dragover)="rackDragOver.emit({ unit, event: $event })"
+          (drop)="rackDrop.emit({ unit, event: $event })"
+        >
+          <span class="placed-item" *ngIf="itemStartsAtUnit(unit) as item">
+            {{ getPlacementLabel(item) }}
+          </span>
+          <span class="unit-label" [class.visible]="shouldShowUnitLabel(unit)">
+            {{ shouldShowUnitLabel(unit) ? unit + 'U' : '' }}
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,212 @@
+<section class="selected-panel">
+  <section class="context-card">
+    <p class="context-card__eyebrow">Active Planning Context</p>
+    <h2 class="context-card__title">{{ activeRoomName }}</h2>
+    <p class="context-card__meta">
+      {{ activeRoomType }} room
+      <span>•</span>
+      {{ activeRoomRackCount }} rack{{ activeRoomRackCount === 1 ? '' : 's' }}
+      <span>•</span>
+      {{ activeRoomEndpointCount }} room endpoint{{ activeRoomEndpointCount === 1 ? '' : 's' }}
+    </p>
+    <p class="context-card__helper">
+      Endpoints belong to the active room. Rack hardware and unit placement belong to <strong>{{ activeRackName }}</strong>.
+    </p>
+  </section>
+
+  <section class="rack-grid" aria-label="Rack size options">
+    <button
+      *ngFor="let option of rackOptions; trackBy: trackByRackUnits"
+      type="button"
+      class="rack-card"
+      [class.selected]="selectedRackUnits === option.units"
+      (click)="selectRack.emit(option.units)"
+    >
+      <span class="rack-label">{{ option.label }}</span>
+      <span class="rack-description">{{ option.description }}</span>
+    </button>
+  </section>
+
+  <section class="builder-tabs" aria-label="Builder tabs">
+    <button type="button" class="builder-tab" [class.builder-tab--active]="isTabActive('hardware')" (click)="selectTab('hardware')">
+      Hardware
+    </button>
+    <button type="button" class="builder-tab" [class.builder-tab--active]="isTabActive('camera')" (click)="selectTab('camera')">
+      Cameras
+      <span class="builder-tab__count">{{ cameraEndpoints.length }}</span>
+    </button>
+    <button type="button" class="builder-tab" [class.builder-tab--active]="isTabActive('wireless-ap')" (click)="selectTab('wireless-ap')">
+      Wireless APs
+      <span class="builder-tab__count">{{ wirelessApEndpoints.length }}</span>
+    </button>
+    <button type="button" class="builder-tab" [class.builder-tab--active]="isTabActive('ethernet-jack')" (click)="selectTab('ethernet-jack')">
+      Ethernet Jacks
+      <span class="builder-tab__count">{{ ethernetEndpoints.length }}</span>
+    </button>
+  </section>
+
+  <section class="builder-tab-panel" *ngIf="isTabActive('hardware')">
+    <h2 class="templates-title">Components To Add</h2>
+
+    <section class="templates">
+      <section class="template-group" *ngFor="let category of categoryOrder; trackBy: trackByCategory">
+        <button type="button" class="section-toggle" (click)="toggleCategory.emit(category)">
+          {{ categoryLabels[category] }} {{ isCategoryCollapsed(category) ? '(Show)' : '(Hide)' }}
+        </button>
+        <div class="template-grid" *ngIf="!isCategoryCollapsed(category)">
+          <button
+            type="button"
+            class="template-card"
+            *ngFor="let template of templatesForCategory(category); trackBy: trackByTemplateId"
+            [class.selected]="selectedTemplateId === template.id"
+            draggable="true"
+            (click)="selectTemplate.emit(template.id)"
+            (dragstart)="templateDragStart.emit({ templateId: template.id, event: $event })"
+            (dragend)="templateDragEnd.emit()"
+          >
+            <span class="template-name">{{ template.name }}</span>
+            <span class="template-meta">{{ template.heightU }}U</span>
+            <span class="template-meta" *ngIf="template.ports">{{ template.ports }} ports</span>
+            <span class="template-meta" *ngIf="template.poeBudgetW">PoE budget: {{ template.poeBudgetW }}W</span>
+            <span class="template-meta" *ngIf="template.powerNote">{{ template.powerNote }}</span>
+            <span class="template-selected-badge" *ngIf="selectedTemplateId === template.id">Using this template</span>
+            <span class="template-description">{{ template.description }}</span>
+          </button>
+        </div>
+      </section>
+    </section>
+
+    <section class="placement-workflow" id="placement-setup" [class.active]="!!selectedTemplate">
+      <h2 class="templates-title">Placement Setup</h2>
+      <p class="placement-helper" *ngIf="!selectedTemplate">
+        Select a component template, then place it at the currently highlighted rack unit.
+      </p>
+
+      <div class="placement-editor" *ngIf="selectedTemplate as template">
+        <p class="placement-template-line">
+          <strong>{{ template.name }}</strong>
+          <span class="placement-template-meta">{{ template.heightU }}U</span>
+          <span class="placement-template-meta" *ngIf="template.ports">{{ template.ports }} ports</span>
+        </p>
+        <label class="field-label" for="component-name">Name</label>
+        <input
+          id="component-name"
+          class="field-input"
+          [ngModel]="pendingComponentName"
+          (ngModelChange)="pendingComponentNameChange.emit($event)"
+          placeholder="Component name"
+        />
+        <label class="field-label" for="component-description">Description</label>
+        <textarea
+          id="component-description"
+          class="field-input field-textarea"
+          [ngModel]="pendingComponentDescription"
+          (ngModelChange)="pendingComponentDescriptionChange.emit($event)"
+          placeholder="Component description"
+        ></textarea>
+      </div>
+
+      <div class="placement-actions">
+        <button type="button" class="action-btn primary" [disabled]="!selectedTemplate" (click)="placeSelectedTemplate.emit()">
+          Place Selected Template at {{ selectedUnit }}U
+        </button>
+        <button type="button" class="action-btn" *ngIf="movingItemId !== null" (click)="cancelMove.emit()">
+          Cancel Move
+        </button>
+      </div>
+    </section>
+  </section>
+
+  <section class="builder-tab-panel" *ngIf="isTabActive('camera')">
+    <app-external-endpoint-section
+      title="Room Cameras"
+      subtitle="These cameras are planned for the active room and can terminate into any rack path in the design."
+      endpointType="camera"
+      namePlaceholder="Camera name"
+      descriptionPlaceholder="Description"
+      addButtonLabel="Add Camera"
+      bulkButtonLabel="Bulk Edit Cameras"
+      listLabel="Camera List"
+      [showPoeControls]="true"
+      [listCollapsed]="cameraListCollapsed"
+      [endpoints]="cameraEndpoints"
+      [newName]="newCameraName"
+      (newNameChange)="newCameraNameChange.emit($event)"
+      [newDescription]="newCameraDescription"
+      (newDescriptionChange)="newCameraDescriptionChange.emit($event)"
+      [newRequiresPoe]="newCameraRequiresPoe"
+      (newRequiresPoeChange)="newCameraRequiresPoeChange.emit($event)"
+      [newPoeDrawWatts]="newCameraPoeDrawWatts"
+      (newPoeDrawWattsChange)="newCameraPoeDrawWattsChange.emit($event)"
+      [getConnectionDisplay]="getConnectionDisplay"
+      (add)="addExternalEndpoint.emit('camera')"
+      (toggleList)="toggleCameraList.emit()"
+      (bulkEdit)="openCameraBulk.emit()"
+      (updateName)="updateEndpointName.emit($event)"
+      (updateDescription)="updateEndpointDescription.emit($event)"
+      (updateRequiresPoe)="updateEndpointRequiresPoe.emit($event)"
+      (updatePoeDrawWatts)="updateEndpointPoeDraw.emit($event)"
+      (remove)="removeEndpoint.emit($event)"
+    ></app-external-endpoint-section>
+  </section>
+
+  <section class="builder-tab-panel" *ngIf="isTabActive('wireless-ap')">
+    <app-external-endpoint-section
+      title="Room Wireless Access Points"
+      subtitle="Wireless APs are room-scoped endpoints. Use rack links to show how each AP reaches switching in this or another rack."
+      endpointType="wireless-ap"
+      namePlaceholder="Wireless AP name"
+      descriptionPlaceholder="Description"
+      addButtonLabel="Add Wireless AP"
+      bulkButtonLabel="Bulk Edit Wireless APs"
+      listLabel="Wireless AP List"
+      [showPoeControls]="true"
+      [listCollapsed]="wirelessApListCollapsed"
+      [endpoints]="wirelessApEndpoints"
+      [newName]="newWirelessApName"
+      (newNameChange)="newWirelessApNameChange.emit($event)"
+      [newDescription]="newWirelessApDescription"
+      (newDescriptionChange)="newWirelessApDescriptionChange.emit($event)"
+      [newRequiresPoe]="newWirelessApRequiresPoe"
+      (newRequiresPoeChange)="newWirelessApRequiresPoeChange.emit($event)"
+      [newPoeDrawWatts]="newWirelessApPoeDrawWatts"
+      (newPoeDrawWattsChange)="newWirelessApPoeDrawWattsChange.emit($event)"
+      [getConnectionDisplay]="getConnectionDisplay"
+      (add)="addExternalEndpoint.emit('wireless-ap')"
+      (toggleList)="toggleWirelessApList.emit()"
+      (bulkEdit)="openWirelessApBulk.emit()"
+      (updateName)="updateEndpointName.emit($event)"
+      (updateDescription)="updateEndpointDescription.emit($event)"
+      (updateRequiresPoe)="updateEndpointRequiresPoe.emit($event)"
+      (updatePoeDrawWatts)="updateEndpointPoeDraw.emit($event)"
+      (remove)="removeEndpoint.emit($event)"
+    ></app-external-endpoint-section>
+  </section>
+
+  <section class="builder-tab-panel" *ngIf="isTabActive('ethernet-jack')">
+    <app-external-endpoint-section
+      title="Room Ethernet Jacks"
+      subtitle="Copper drops and outlet jacks live at the room level, even when they home-run into a different rack."
+      endpointType="ethernet-jack"
+      namePlaceholder="Ethernet jack name"
+      descriptionPlaceholder="Description"
+      addButtonLabel="Add Ethernet Jack"
+      bulkButtonLabel="Bulk Edit Ethernet Ports"
+      listLabel="Ethernet List"
+      [showPoeControls]="false"
+      [listCollapsed]="ethernetListCollapsed"
+      [endpoints]="ethernetEndpoints"
+      [newName]="newEthernetJackName"
+      (newNameChange)="newEthernetJackNameChange.emit($event)"
+      [newDescription]="newEthernetJackDescription"
+      (newDescriptionChange)="newEthernetJackDescriptionChange.emit($event)"
+      [getConnectionDisplay]="getConnectionDisplay"
+      (add)="addExternalEndpoint.emit('ethernet-jack')"
+      (toggleList)="toggleEthernetList.emit()"
+      (bulkEdit)="openEthernetBulk.emit()"
+      (updateName)="updateEndpointName.emit($event)"
+      (updateDescription)="updateEndpointDescription.emit($event)"
+      (remove)="removeEndpoint.emit($event)"
+    ></app-external-endpoint-section>
+  </section>
+</section>

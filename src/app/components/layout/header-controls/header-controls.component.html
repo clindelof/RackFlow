@@ -1,0 +1,67 @@
+<header class="app-header">
+  <div class="app-header-title">
+    <h1>
+      {{ title }}
+      <span class="app-tagline">Design racks, assign ports, and trace network topology locally.</span>
+    </h1>
+    <p class="layout-summary" *ngIf="currentLayout; else unsavedLayout">
+      {{ currentLayout.name }} • {{ layoutVersionLabel }} • {{ currentLayout.active_version_status || currentLayout.status }}
+    </p>
+    <ng-template #unsavedLayout>
+      <p class="layout-summary">Your design stays in this browser until you export or clear it.</p>
+    </ng-template>
+  </div>
+  <div class="permission-switch">
+    <div class="permission-switch-row">
+      <label class="permission-label" for="client-selector">Workspace</label>
+      <select
+        id="client-selector"
+        class="permission-select"
+        [ngModel]="selectedScopeId"
+        (ngModelChange)="scopeChange.emit($event)"
+        [disabled]="isLoadingScopes || scopes.length === 0"
+      >
+        <option [ngValue]="null">Select workspace</option>
+        <option *ngFor="let scope of scopes; trackBy: trackByScopeSelectionKey" [ngValue]="scope.selectionKey">{{ scope.name }}</option>
+      </select>
+    </div>
+    <div class="permission-switch-row">
+      <label class="permission-label" for="project-selector">Design</label>
+      <select
+        id="project-selector"
+        class="permission-select"
+        [ngModel]="selectedProjectId"
+        (ngModelChange)="projectChange.emit($event)"
+        [disabled]="isLoadingProjects || !selectedScopeId || projects.length === 0"
+      >
+        <option [ngValue]="null">Select design</option>
+        <option *ngFor="let project of projects; trackBy: trackByProjectId" [ngValue]="project.id">{{ project.name }}</option>
+      </select>
+    </div>
+    <div class="permission-switch-row permission-action-row">
+      <button
+        id="save-design-button"
+        type="button"
+        class="permission-save-btn"
+        (click)="saveDesign.emit()"
+        [disabled]="isSavingDesign || !selectedScopeId || !selectedProjectId"
+      >
+        {{ isSavingDesign ? 'Saving...' : 'Save Design' }}
+      </button>
+    </div>
+    <div class="permission-switch-row permission-action-row" *ngIf="showTemplateManagerButton">
+      <button
+        id="template-manager-button"
+        type="button"
+        class="permission-manage-btn"
+        (click)="toggleTemplateManager.emit()"
+      >
+        {{ isTemplateManagerOpen ? 'Hide Templates' : 'Manage Templates' }}
+      </button>
+    </div>
+    <p class="permission-note" *ngIf="isLoadingScopes || isLoadingProjects || isSavingDesign">
+      {{ isSavingDesign ? 'Saving design...' : 'Loading workspace...' }}
+    </p>
+    <p class="permission-error" *ngIf="permissionLoadError">{{ permissionLoadError }}</p>
+  </div>
+</header>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RackFlow">
+  <rect x="10" y="5" width="44" height="54" rx="8" fill="#101b2d" stroke="#5ad6a0" stroke-width="3"/>
+  <path d="M19 17h26M19 27h26M19 37h26M19 47h16" stroke="#dce8e2" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="44" cy="47" r="5" fill="#f2b95f"/>
+</svg>

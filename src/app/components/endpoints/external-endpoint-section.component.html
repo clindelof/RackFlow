@@ -1,0 +1,84 @@
+<section class="external-management">
+  <h2 class="templates-title">{{ title }}</h2>
+  <p class="placement-helper" *ngIf="subtitle">{{ subtitle }}</p>
+  <div class="external-add">
+    <input
+      class="field-input compact"
+      [ngModel]="newName"
+      (ngModelChange)="newNameChange.emit($event)"
+      [placeholder]="namePlaceholder"
+    />
+    <input
+      class="field-input compact"
+      [ngModel]="newDescription"
+      (ngModelChange)="newDescriptionChange.emit($event)"
+      [placeholder]="descriptionPlaceholder"
+    />
+    <input
+      *ngIf="showPoeControls"
+      class="field-input compact"
+      type="number"
+      min="0"
+      step="0.1"
+      [ngModel]="newPoeDrawWatts"
+      (ngModelChange)="newPoeDrawWattsChange.emit($event)"
+      placeholder="PoE watts"
+    />
+    <label class="checkbox-row" *ngIf="showPoeControls">
+      <input type="checkbox" [ngModel]="newRequiresPoe" (ngModelChange)="newRequiresPoeChange.emit($event)" />
+      <span>PoE Required</span>
+    </label>
+    <button type="button" class="action-btn" (click)="add.emit()">{{ addButtonLabel }}</button>
+  </div>
+
+  <button
+    type="button"
+    class="section-toggle compact"
+    *ngIf="endpoints.length > 0"
+    (click)="toggleList.emit()"
+  >
+    {{ listLabel }} {{ listCollapsed ? '(Show)' : '(Hide)' }}
+  </button>
+
+  <div class="external-list" *ngIf="!listCollapsed && endpoints.length > 0">
+    <div class="external-row" *ngFor="let endpoint of endpoints; trackBy: trackByEndpointId">
+      <div class="external-main">
+        <input
+          class="field-input compact"
+          [ngModel]="endpoint.name"
+          (ngModelChange)="onNameChanged(endpoint.id, $event)"
+        />
+        <input
+          class="field-input compact"
+          [ngModel]="endpoint.description"
+          (ngModelChange)="onDescriptionChanged(endpoint.id, $event)"
+          placeholder="Description"
+        />
+        <input
+          *ngIf="showPoeControls"
+          class="field-input compact"
+          type="number"
+          min="0"
+          step="0.1"
+          [ngModel]="endpoint.poeDrawWatts"
+          (ngModelChange)="onPoeDrawChanged(endpoint.id, $event)"
+          placeholder="PoE watts"
+        />
+        <label class="checkbox-row" *ngIf="showPoeControls">
+          <input
+            type="checkbox"
+            [ngModel]="endpoint.requiresPoe"
+            (ngModelChange)="onRequiresPoeChanged(endpoint.id, $event)"
+          />
+          <span>PoE Required</span>
+        </label>
+        <p class="external-status">{{ getConnectionDisplay(endpoint.id) }}</p>
+      </div>
+      <button type="button" class="mini-btn danger" (click)="onRemove(endpoint.id)">Remove</button>
+    </div>
+  </div>
+
+  <div class="placement-actions">
+    <button type="button" class="action-btn" (click)="bulkEdit.emit()">{{ bulkButtonLabel }}</button>
+  </div>
+</section>

@@ -1,0 +1,557 @@
+<main class="container" *ngIf="authState === 'authorized'; else authGate">
+  <app-header-controls
+    [title]="title"
+    [selectedScopeId]="selectedClientId"
+    [selectedProjectId]="selectedProjectId"
+    [scopes]="authorizedClients"
+    [projects]="authorizedProjects"
+    [isLoadingScopes]="isLoadingClients"
+    [isLoadingProjects]="isLoadingProjects"
+    [isSavingDesign]="isSavingNetworkDesign"
+    [permissionLoadError]="permissionLoadError"
+    [currentLayout]="currentLayout"
+    [showTemplateManagerButton]="isAdminUser"
+    [isTemplateManagerOpen]="isTemplateManagerOpen"
+    (scopeChange)="onClientSelectionChange($event)"
+    (projectChange)="onProjectSelectionChange($event)"
+    (saveDesign)="saveNetworkDesign()"
+    (toggleTemplateManager)="toggleTemplateManager()"
+    (logout)="logout()"
+  ></app-header-controls>
+
+  <nav class="portfolio-toolbar" aria-label="Design file actions">
+    <div>
+      <strong>Browser-only workspace</strong>
+      <span>No account, server, analytics, or external API.</span>
+    </div>
+    <div class="portfolio-toolbar__actions">
+      <button type="button" (click)="loadSyntheticDemo()">Load sample</button>
+      <button type="button" (click)="exportDesign()">Export JSON</button>
+      <label>
+        Import JSON
+        <input type="file" accept="application/json,.json" (change)="importDesign($event)" />
+      </label>
+      <button type="button" class="portfolio-toolbar__danger" (click)="clearDesign()">Clear</button>
+    </div>
+  </nav>
+
+  <section class="studio-shell">
+    <aside class="studio-rail">
+      <article class="planning-panel planning-panel--rail">
+        <div class="planning-panel__header">
+          <div>
+            <p class="studio-eyebrow">Plan</p>
+            <h2>Facility</h2>
+            <p>Define rooms and racks before you place hardware or map endpoints.</p>
+          </div>
+          <button type="button" class="planning-action" (click)="addPlannedRoom()">Add Room</button>
+        </div>
+
+        <div class="planning-room-list">
+          <button
+            type="button"
+            class="planning-room-chip"
+            *ngFor="let room of plannedRooms"
+            [class.planning-room-chip--active]="room.id === activeRoomId"
+            (click)="selectPlannedRoom(room.id)"
+          >
+            <span>{{ room.name }}</span>
+            <small>{{ getRoomTypeLabel(room.roomType) }}</small>
+          </button>
+        </div>
+
+        <section class="planning-card planning-card--summary" *ngIf="activePlannedRoom as room">
+          <div class="planning-card__header">
+            <h3>Active Room</h3>
+            <button type="button" class="planning-link" (click)="removePlannedRoom(room.id)" [disabled]="plannedRooms.length === 1">Remove</button>
+          </div>
+
+          <label class="planning-field">
+            <span>Name</span>
+            <input [ngModel]="room.name" (ngModelChange)="updatePlannedRoomName(room.id, $event)" />
+          </label>
+
+          <label class="planning-field">
+            <span>Type</span>
+            <select [ngModel]="room.roomType" (ngModelChange)="updatePlannedRoomType(room.id, $event)">
+              <option value="telecom-room">Telecom Room</option>
+              <option value="mdf">Main Distribution Frame (MDF)</option>
+              <option value="idf">Intermediate Distribution Frame (IDF)</option>
+              <option value="server-room">Server Room</option>
+              <option value="data-hall">Data Hall</option>
+              <option value="hallway">Hallway</option>
+              <option value="office">Office</option>
+              <option value="conference-room">Conference Room</option>
+              <option value="lobby">Lobby</option>
+              <option value="classroom">Classroom</option>
+              <option value="storage-room">Storage Room</option>
+            </select>
+          </label>
+
+          <div class="planning-summary">
+            <article class="planning-summary__stat">
+              <span class="planning-summary__label">Endpoints</span>
+              <strong>{{ room.externalEndpoints.length }}</strong>
+            </article>
+            <article class="planning-summary__stat">
+              <span class="planning-summary__label">Racks</span>
+              <strong>{{ racksForActiveRoom.length }}</strong>
+            </article>
+          </div>
+        </section>
+
+        <section class="planning-card planning-card--racks" *ngIf="activePlannedRoom">
+          <div class="planning-card__header">
+            <h3>Racks</h3>
+            <button type="button" class="planning-action planning-action--secondary" (click)="addPlannedRack()">Add Rack</button>
+          </div>
+
+          <div class="planning-rack-list">
+            <button
+              type="button"
+              class="planning-rack-chip"
+              *ngFor="let roomRack of racksForActiveRoom"
+              [class.planning-rack-chip--active]="roomRack.id === activeRackId"
+              (click)="selectPlannedRack(roomRack.id)"
+            >
+              <span>{{ roomRack.name }}</span>
+              <small>{{ roomRack.selectedRackUnits }}U {{ roomRack.rackType }}</small>
+            </button>
+          </div>
+
+          <p class="planning-card__hint" *ngIf="racksForActiveRoom.length === 0">
+            This room does not need a rack. Add one only if the design requires rack-mounted hardware here.
+          </p>
+
+          <ng-container *ngIf="activePlannedRack as rack">
+            <label class="planning-field">
+              <span>Rack Name</span>
+              <input [ngModel]="rack.name" (ngModelChange)="updatePlannedRackName(rack.id, $event)" />
+            </label>
+
+            <label class="planning-field">
+              <span>Rack Type</span>
+              <select [ngModel]="rack.rackType" (ngModelChange)="updatePlannedRackType(rack.id, $event)">
+                <option value="cabinet">cabinet</option>
+                <option value="open-frame">open-frame</option>
+                <option value="wall-mount">wall-mount</option>
+              </select>
+            </label>
+
+            <button type="button" class="planning-link" (click)="removePlannedRack(rack.id)">Remove Rack</button>
+          </ng-container>
+        </section>
+      </article>
+    </aside>
+
+    <section class="studio-main">
+      <nav class="workspace-tabs" aria-label="Rack design tasks">
+        <button
+          type="button"
+          [class.workspace-tab--active]="workspaceTab === 'canvas'"
+          [attr.aria-current]="workspaceTab === 'canvas' ? 'page' : null"
+          (click)="workspaceTab = 'canvas'"
+        >
+          <span>1</span> Rack Canvas
+        </button>
+        <button
+          type="button"
+          [class.workspace-tab--active]="workspaceTab === 'build'"
+          [attr.aria-current]="workspaceTab === 'build' ? 'page' : null"
+          (click)="workspaceTab = 'build'"
+        >
+          <span>2</span> Add Equipment
+        </button>
+        <button
+          type="button"
+          [class.workspace-tab--active]="workspaceTab === 'review'"
+          [attr.aria-current]="workspaceTab === 'review' ? 'page' : null"
+          (click)="workspaceTab = 'review'"
+        >
+          <span>3</span> Review <small>{{ placedItemsByRackPosition.length }}</small>
+        </button>
+      </nav>
+
+      <article class="studio-panel studio-panel--canvas" *ngIf="workspaceTab === 'canvas'">
+        <header class="studio-panel__header">
+          <div>
+            <p class="studio-eyebrow">Work</p>
+            <h2>Rack Canvas</h2>
+            <p>{{ activePlannedRoom?.name || 'Select a room' }} · {{ activePlannedRack?.name || 'Select a rack' }} · {{ selectedRackUnits }}U layout</p>
+          </div>
+        </header>
+        <app-rack-preview
+          [selectedRackUnits]="selectedRackUnits"
+          [rackUnitNumbers]="rackUnitNumbers"
+          [selectedUnit]="selectedUnit"
+          [dragOverUnit]="dragOverUnit"
+          [unitIsOccupied]="rackPreviewVm.unitIsOccupied"
+          [itemStartsAtUnit]="rackPreviewVm.itemStartsAtUnit"
+          [itemEndsAtUnit]="rackPreviewVm.itemEndsAtUnit"
+          [shouldShowUnitLabel]="rackPreviewVm.shouldShowUnitLabel"
+          [getPlacementLabel]="rackPreviewVm.getPlacementLabel"
+          (selectUnit)="selectUnit($event)"
+          (itemDragStart)="onItemDragStart($event.itemId, $event.event)"
+          (itemDragEnd)="onItemDragEnd()"
+          (rackDragOver)="onRackDragOver($event.unit, $event.event)"
+          (rackDrop)="onRackDrop($event.unit, $event.event)"
+        ></app-rack-preview>
+      </article>
+
+      <article class="studio-panel studio-panel--builder" *ngIf="workspaceTab === 'build'">
+        <header class="studio-panel__header">
+          <div>
+            <p class="studio-eyebrow">Build</p>
+            <h2>Workspace</h2>
+            <p>{{ nextWorkflowTitle }}</p>
+          </div>
+        </header>
+        <app-design-builder-panel
+          [rackOptions]="rackOptions"
+          [selectedRackUnits]="selectedRackUnits"
+          [categoryOrder]="categoryOrder"
+          [categoryLabels]="categoryLabels"
+          [templates]="equipmentTemplates"
+          [selectedTemplateId]="selectedTemplateId"
+          [selectedTemplate]="selectedTemplate"
+          [selectedUnit]="selectedUnit"
+          [activeRoomName]="activePlannedRoom?.name ?? 'Room'"
+          [activeRoomType]="activeRoomTypeLabel"
+          [activeRackName]="activePlannedRack?.name ?? 'Rack'"
+          [activeRoomEndpointCount]="activeRoomEndpointCount"
+          [activeRoomRackCount]="activeRoomRackCount"
+          [pendingComponentName]="pendingComponentName"
+          [pendingComponentDescription]="pendingComponentDescription"
+          [movingItemId]="movingItemId"
+          [isCategoryCollapsed]="designBuilderVm.isCategoryCollapsed"
+          [cameraListCollapsed]="cameraListCollapsed"
+          [cameraEndpoints]="getExternalEndpointsByType('camera')"
+          [newCameraName]="newCameraName"
+          [newCameraDescription]="newCameraDescription"
+          [newCameraRequiresPoe]="newCameraRequiresPoe"
+          [newCameraPoeDrawWatts]="newCameraPoeDrawWatts"
+          [wirelessApListCollapsed]="wirelessApListCollapsed"
+          [wirelessApEndpoints]="getExternalEndpointsByType('wireless-ap')"
+          [newWirelessApName]="newWirelessApName"
+          [newWirelessApDescription]="newWirelessApDescription"
+          [newWirelessApRequiresPoe]="newWirelessApRequiresPoe"
+          [newWirelessApPoeDrawWatts]="newWirelessApPoeDrawWatts"
+          [ethernetListCollapsed]="ethernetListCollapsed"
+          [ethernetEndpoints]="getExternalEndpointsByType('ethernet-jack')"
+          [newEthernetJackName]="newEthernetJackName"
+          [newEthernetJackDescription]="newEthernetJackDescription"
+          [getConnectionDisplay]="designBuilderVm.getConnectionDisplay"
+          (selectRack)="selectRack($event)"
+          (toggleCategory)="toggleCategory($event)"
+          (selectTemplate)="selectTemplate($event)"
+          (templateDragStart)="onTemplateDragStart($event.templateId, $event.event)"
+          (templateDragEnd)="onTemplateDragEnd()"
+          (pendingComponentNameChange)="pendingComponentName = $event"
+          (pendingComponentDescriptionChange)="pendingComponentDescription = $event"
+          (placeSelectedTemplate)="placeSelectedTemplate()"
+          (cancelMove)="cancelMove()"
+          (addExternalEndpoint)="addExternalEndpoint($event)"
+          (toggleCameraList)="toggleCameraListCollapsed()"
+          (openCameraBulk)="openCameraBulkModal()"
+          (updateEndpointName)="updateExternalEndpointName($event.id, $event.value)"
+          (updateEndpointDescription)="updateExternalEndpointDescription($event.id, $event.value)"
+          (updateEndpointRequiresPoe)="updateExternalEndpointRequiresPoe($event.id, $event.value)"
+          (updateEndpointPoeDraw)="updateExternalEndpointPoeDraw($event.id, $event.value)"
+          (removeEndpoint)="removeExternalEndpoint($event)"
+          (newCameraNameChange)="newCameraName = $event"
+          (newCameraDescriptionChange)="newCameraDescription = $event"
+          (newCameraRequiresPoeChange)="newCameraRequiresPoe = $event"
+          (newCameraPoeDrawWattsChange)="newCameraPoeDrawWatts = $event"
+          (toggleWirelessApList)="toggleWirelessApListCollapsed()"
+          (openWirelessApBulk)="openWirelessApBulkModal()"
+          (newWirelessApNameChange)="newWirelessApName = $event"
+          (newWirelessApDescriptionChange)="newWirelessApDescription = $event"
+          (newWirelessApRequiresPoeChange)="newWirelessApRequiresPoe = $event"
+          (newWirelessApPoeDrawWattsChange)="newWirelessApPoeDrawWatts = $event"
+          (toggleEthernetList)="toggleEthernetListCollapsed()"
+          (openEthernetBulk)="openEthernetBulkModal()"
+          (newEthernetJackNameChange)="newEthernetJackName = $event"
+          (newEthernetJackDescriptionChange)="newEthernetJackDescription = $event"
+        ></app-design-builder-panel>
+      </article>
+
+      <aside class="studio-review" *ngIf="workspaceTab === 'review'">
+        <app-selected-items-panel
+        [items]="placedItemsByRackPosition"
+        [networkMap]="selectedItemsVm.getNetworkMapData()"
+        [totalRooms]="totalPlannedRoomCount"
+        [totalRacks]="totalPlannedRackCount"
+        [totalEndpoints]="totalRoomEndpointCount"
+        [nextActionTitle]="nextWorkflowTitle"
+        [nextActionDetail]="nextWorkflowDetail"
+        [trackByPlacedItemId]="selectedItemsVm.trackByPlacedItemId"
+        [isMovingItem]="selectedItemsVm.isMovingItem"
+        [hasPortTracking]="selectedItemsVm.hasPortTracking"
+        [getAssignedPortCount]="selectedItemsVm.getAssignedPortCount"
+        [getAssignablePortCapacity]="selectedItemsVm.getAssignablePortCapacity"
+        [isPoeSwitch]="selectedItemsVm.isPoeSwitch"
+        [getPoeUsed]="selectedItemsVm.getPoeUsed"
+        [getPoeBudget]="selectedItemsVm.getPoeBudget"
+        [getPoeRemaining]="selectedItemsVm.getPoeRemaining"
+        [isPoeOverBudget]="selectedItemsVm.isPoeOverBudget"
+        [getPlacementLabel]="selectedItemsVm.getPlacementLabel"
+        [getPlacementDescription]="selectedItemsVm.getPlacementDescription"
+        (itemDragStart)="onItemDragStart($event.itemId, $event.event)"
+        (itemDragEnd)="onItemDragEnd()"
+        (selectItem)="openItemModal($event)"
+        (moveItem)="beginMove($event)"
+        (removeItem)="removeItem($event)"
+        (openNetworkMapVisual)="openNetworkMapVisual()"
+        (printNetworkTopology)="printNetworkTopology()"
+        ></app-selected-items-panel>
+      </aside>
+    </section>
+  </section>
+
+  <app-item-details-modal
+    [isOpen]="isModalLoading || selectedModalItem !== null"
+    [isLoading]="isModalLoading"
+    [portOptionsVersion]="portOptionsVersion"
+    [pendingItem]="modalPendingItem"
+    [selectedItem]="selectedModalItem"
+    [getPlacementLabel]="itemDetailsVm.getPlacementLabel"
+    [getModalItemRackSpan]="itemDetailsVm.getModalItemRackSpan"
+    [getTemplateCategoryLabel]="itemDetailsVm.getTemplateCategoryLabel"
+    [hasPortTracking]="itemDetailsVm.hasPortTracking"
+    [getAssignedPortCount]="itemDetailsVm.getAssignedPortCount"
+    [getAssignablePortCapacity]="itemDetailsVm.getAssignablePortCapacity"
+    [isPoeSwitch]="itemDetailsVm.isPoeSwitch"
+    [getPoeUsed]="itemDetailsVm.getPoeUsed"
+    [getPoeBudget]="itemDetailsVm.getPoeBudget"
+    [isSwitchItem]="itemDetailsVm.isSwitchItem"
+    [getReplacementTemplates]="itemDetailsVm.getReplacementTemplates"
+    [trackByTemplateId]="itemDetailsVm.trackByTemplateId"
+    [getPortNumbers]="itemDetailsVm.getPortNumbers"
+    [trackByPortNumber]="itemDetailsVm.trackByPortNumber"
+    [isPatchPanel]="itemDetailsVm.isPatchPanel"
+    [getPortSidesForItem]="itemDetailsVm.getPortSidesForItem"
+    [getPortSideLabel]="itemDetailsVm.getPortSideLabel"
+    [getPortLinkValue]="itemDetailsVm.getPortLinkValue"
+    [getLinkableEndpoints]="itemDetailsVm.getLinkableEndpoints"
+    [trackByEndpointValue]="itemDetailsVm.trackByEndpointValue"
+    [updateItemName]="itemDetailsVm.updateItemName"
+    [updateItemDescription]="itemDetailsVm.updateItemDescription"
+    [updateItemSwitchRole]="itemDetailsVm.updateItemSwitchRole"
+    [replaceItemTemplate]="itemDetailsVm.replaceItemTemplate"
+    [updatePortLink]="itemDetailsVm.updatePortLink"
+    (close)="closeItemModal()"
+  ></app-item-details-modal>
+
+  <app-network-visual-modal
+    [isOpen]="showNetworkMapVisual"
+    [networkMap]="selectedItemsVm.getNetworkMapData()"
+    (close)="closeNetworkMapVisual()"
+    (print)="printNetworkTopology()"
+  ></app-network-visual-modal>
+
+  <app-bulk-endpoint-modal
+    [isOpen]="isCameraBulkModalOpen"
+    title="Bulk Edit Cameras"
+    subtitle="Edit all cameras in one place, including connection targets."
+    addRowLabel="Add Camera Row"
+    applyLabel="Apply Camera Changes"
+    emptyMessage="No cameras yet. Add a camera row to create your first camera."
+    [errorMessage]="cameraBulkError"
+    [showPoeControls]="true"
+    [drafts]="cameraBulkDrafts"
+    [getConnectionOptions]="bulkConnectionOptionsGetter"
+    (close)="closeCameraBulkModal()"
+    (addRow)="addCameraBulkDraft()"
+    (apply)="applyCameraBulkEditor()"
+    (removeUnsavedRow)="removeCameraBulkDraft($event)"
+  ></app-bulk-endpoint-modal>
+
+  <app-bulk-endpoint-modal
+    [isOpen]="isWirelessApBulkModalOpen"
+    title="Bulk Edit Wireless Access Points"
+    subtitle="Edit all wireless APs in one place, including connection targets."
+    addRowLabel="Add Wireless AP Row"
+    applyLabel="Apply Wireless AP Changes"
+    emptyMessage="No wireless APs yet. Add a wireless AP row to create your first endpoint."
+    [errorMessage]="wirelessApBulkError"
+    [showPoeControls]="true"
+    [drafts]="wirelessApBulkDrafts"
+    [getConnectionOptions]="bulkConnectionOptionsGetter"
+    (close)="closeWirelessApBulkModal()"
+    (addRow)="addWirelessApBulkDraft()"
+    (apply)="applyWirelessApBulkEditor()"
+    (removeUnsavedRow)="removeWirelessApBulkDraft($event)"
+  ></app-bulk-endpoint-modal>
+
+  <app-bulk-endpoint-modal
+    [isOpen]="isEthernetBulkModalOpen"
+    title="Bulk Edit Ethernet Ports"
+    subtitle="Edit all ethernet jacks in one place, including connection targets."
+    addRowLabel="Add Ethernet Row"
+    applyLabel="Apply Ethernet Changes"
+    emptyMessage="No ethernet jacks yet. Add an ethernet row to create your first endpoint."
+    [errorMessage]="ethernetBulkError"
+    [showPoeControls]="false"
+    [drafts]="ethernetBulkDrafts"
+    [getConnectionOptions]="bulkConnectionOptionsGetter"
+    (close)="closeEthernetBulkModal()"
+    (addRow)="addEthernetBulkDraft()"
+    (apply)="applyEthernetBulkEditor()"
+    (removeUnsavedRow)="removeEthernetBulkDraft($event)"
+  ></app-bulk-endpoint-modal>
+
+  <section class="toast-stack" aria-live="polite" aria-atomic="true">
+    <article class="toast" *ngFor="let toast of toasts; trackBy: trackByToastId" [class]=" 'toast toast-' + toast.kind">
+      <p class="toast-text">{{ toast.text }}</p>
+      <button type="button" class="toast-close" (click)="dismissToast(toast.id)" aria-label="Dismiss notification">x</button>
+    </article>
+  </section>
+
+  <router-outlet></router-outlet>
+
+  <div class="template-modal-backdrop" *ngIf="isAdminUser && isTemplateManagerOpen" (click)="toggleTemplateManager()">
+    <section class="template-modal" role="dialog" aria-modal="true" aria-label="Template Manager" (click)="$event.stopPropagation()">
+      <div class="template-admin-header">
+        <h2>Template Manager</h2>
+        <button type="button" class="template-close-btn" (click)="toggleTemplateManager()">Close</button>
+      </div>
+
+      <div class="template-admin-body">
+        <form class="template-create-form" (ngSubmit)="createTemplateDefinition()">
+          <div class="template-grid">
+            <label class="template-field template-field-id">
+              <span class="template-field-label">Template ID</span>
+              <input id="template-create-id" class="template-field-control" type="text" name="id" [(ngModel)]="adminTemplateDraft.id" placeholder="template id (e.g. sw-24-l3)" required [disabled]="!isAdminUser || isTemplateManagerSaving">
+            </label>
+            <label class="template-field template-field-name">
+              <span class="template-field-label">Name</span>
+              <input id="template-create-name" class="template-field-control" type="text" name="name" [(ngModel)]="adminTemplateDraft.name" placeholder="Template name" required [disabled]="!isAdminUser || isTemplateManagerSaving">
+            </label>
+            <label class="template-field template-field-category">
+              <span class="template-field-label">Category</span>
+              <select id="template-create-category" class="template-field-control" name="category" [(ngModel)]="adminTemplateDraft.category" required [disabled]="!isAdminUser || isTemplateManagerSaving">
+                <option *ngFor="let category of templateCategories" [value]="category">{{ category }}</option>
+              </select>
+            </label>
+            <label class="template-field template-field-height">
+              <span class="template-field-label">HeightU</span>
+              <input id="template-create-height" class="template-field-control" type="number" min="1" max="42" name="heightU" [(ngModel)]="adminTemplateDraft.heightU" placeholder="Height U" required [disabled]="!isAdminUser || isTemplateManagerSaving">
+            </label>
+            <label class="template-field template-field-ports">
+              <span class="template-field-label">Ports</span>
+              <input id="template-create-ports" class="template-field-control" type="number" min="0" max="512" name="ports" [(ngModel)]="adminTemplateDraft.ports" placeholder="Ports" [disabled]="!isAdminUser || isTemplateManagerSaving">
+            </label>
+            <label class="template-field template-field-poe">
+              <span class="template-field-label">PoE Budget</span>
+              <input id="template-create-poe" class="template-field-control" type="number" min="0" name="poeBudgetW" [(ngModel)]="adminTemplateDraft.poeBudgetW" placeholder="PoE Budget W" [disabled]="!isAdminUser || isTemplateManagerSaving">
+            </label>
+            <label class="template-field template-field-layer">
+              <span class="template-field-label">Switch Layer</span>
+              <select id="template-create-layer" class="template-field-control" name="switchLayer" [(ngModel)]="adminTemplateDraft.switchLayer" [disabled]="!isAdminUser || isTemplateManagerSaving">
+                <option [ngValue]="undefined">n/a</option>
+                <option [ngValue]="2">Layer 2</option>
+                <option [ngValue]="3">Layer 3</option>
+              </select>
+            </label>
+          </div>
+          <label class="template-field template-field-description">
+            <span class="template-field-label">Description</span>
+            <input id="template-create-description" class="template-field-control" type="text" name="description" [(ngModel)]="adminTemplateDraft.description" placeholder="Description" [disabled]="!isAdminUser || isTemplateManagerSaving">
+          </label>
+          <div class="template-create-actions">
+            <button type="submit" [disabled]="!isAdminUser || isTemplateManagerSaving">Add Template</button>
+          </div>
+        </form>
+
+        <section class="template-filter-sort">
+          <div class="template-filter-grid">
+            <label>
+              Category
+              <select [(ngModel)]="templateFilterCategory" [ngModelOptions]="{standalone: true}">
+                <option value="all">All</option>
+                <option *ngFor="let category of templateCategories" [value]="category">{{ category }}</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <div class="template-table-wrap">
+          <table class="template-admin-table">
+            <colgroup>
+              <col class="col-id">
+              <col class="col-name">
+              <col class="col-category">
+              <col class="col-height">
+                <col class="col-ports">
+                <col class="col-poe">
+                <col class="col-layer">
+                <col class="col-description">
+                <col class="col-actions">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>
+                  <button type="button" class="template-sort-btn" (click)="toggleTemplateSort('heightU')">
+                    HeightU <span class="template-sort-indicator">{{ getTemplateSortIndicator('heightU') }}</span>
+                  </button>
+                </th>
+                <th>
+                  <button type="button" class="template-sort-btn" (click)="toggleTemplateSort('ports')">
+                    Ports <span class="template-sort-indicator">{{ getTemplateSortIndicator('ports') }}</span>
+                  </button>
+                </th>
+                  <th>
+                    <button type="button" class="template-sort-btn" (click)="toggleTemplateSort('poeBudgetW')">
+                      PoE Budget <span class="template-sort-indicator">{{ getTemplateSortIndicator('poeBudgetW') }}</span>
+                    </button>
+                  </th>
+                  <th>Layer</th>
+                  <th>Description</th>
+                  <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let template of visibleAdminTemplateRows; trackBy: trackByTemplateId">
+                <td><input type="text" [(ngModel)]="template.id" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving"></td>
+                <td><input type="text" [(ngModel)]="template.name" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving"></td>
+                <td>
+                  <select [(ngModel)]="template.category" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving">
+                    <option *ngFor="let category of templateCategories" [value]="category">{{ category }}</option>
+                  </select>
+                </td>
+                <td><input type="number" min="1" max="42" [(ngModel)]="template.heightU" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving"></td>
+                <td><input type="number" min="0" max="512" [(ngModel)]="template.ports" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving"></td>
+                <td><input type="number" min="0" [(ngModel)]="template.poeBudgetW" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving"></td>
+                <td>
+                  <select [(ngModel)]="template.switchLayer" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving">
+                    <option [ngValue]="undefined">n/a</option>
+                    <option [ngValue]="2">Layer 2</option>
+                    <option [ngValue]="3">Layer 3</option>
+                  </select>
+                </td>
+                <td><input type="text" [(ngModel)]="template.description" [ngModelOptions]="{standalone: true}" [disabled]="!isAdminUser || isTemplateManagerSaving"></td>
+                <td class="template-actions">
+                  <button type="button" (click)="updateTemplateDefinition(template)" [disabled]="!isAdminUser || isTemplateManagerSaving">Save</button>
+                  <button type="button" (click)="removeTemplateDefinition(template.id)" [disabled]="!isAdminUser || isTemplateManagerSaving">Delete</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<ng-template #authGate>
+  <main class="container">
+    <header class="app-header">
+      <h1>{{ title }}</h1>
+    </header>
+    <p *ngIf="authState === 'checking'">Checking authentication...</p>
+    <p *ngIf="authState === 'redirecting'">Redirecting to authentication...</p>
+  </main>
+</ng-template>

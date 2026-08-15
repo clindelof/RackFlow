@@ -1,0 +1,63 @@
+<section class="item-modal-backdrop" *ngIf="isOpen" (click)="close.emit()">
+  <article class="item-modal network-map-modal" *ngIf="networkMap as data" (click)="$event.stopPropagation()">
+    <header class="item-modal-header">
+      <h3 class="item-modal-title">Visual Network Map</h3>
+      <div class="placement-actions">
+        <button type="button" class="action-btn" (click)="print.emit()">Print</button>
+        <button type="button" class="item-modal-close" (click)="close.emit()" aria-label="Close visual network map">x</button>
+      </div>
+    </header>
+    <section class="network-visual network-tree">
+      <div class="tree-level tree-root">
+        <div class="tree-node tree-root-node">Network Core</div>
+      </div>
+
+      <div class="tree-connector" *ngIf="data.trunks.length > 0"></div>
+      <div class="tree-level tree-trunks" *ngIf="data.trunks.length > 0">
+        <div class="tree-node trunk-node" *ngFor="let trunk of data.trunks; trackBy: trackByTrunkName">{{ trunk }}</div>
+      </div>
+      <p class="network-line" *ngIf="data.trunks.length === 0">No trunks to visualize.</p>
+
+      <div class="tree-connector" *ngIf="data.rooms.length > 0"></div>
+      <section class="tree-room-grid" *ngIf="data.rooms.length > 0">
+        <article class="tree-room-card" *ngFor="let room of data.rooms; trackBy: trackByRoomName">
+          <header class="tree-room-card__header">
+            <p class="tree-room-card__eyebrow">Room Cluster</p>
+            <h4 class="tree-room-card__title">{{ room.roomName }}</h4>
+          </header>
+
+          <section class="tree-rack-grid">
+            <article class="tree-rack-card" *ngFor="let rack of room.racks; trackBy: trackByRackName">
+              <header class="tree-rack-card__header">
+                <h5 class="tree-rack-card__title">{{ rack.rackName }}</h5>
+                <span class="tree-rack-card__count">{{ rack.branches.length }} branch{{ rack.branches.length === 1 ? '' : 'es' }}</span>
+              </header>
+
+              <div class="tree-branch-stack">
+                <article class="tree-branch-card" *ngFor="let branch of rack.branches; trackBy: trackByBranchItemId">
+                  <p class="tree-branch-title">
+                    {{ branch.branchName }}
+                    <span class="vlan-kind" [class.poe]="branch.branchKind === 'poe'" [class.access]="branch.branchKind === 'access'">
+                      VLAN {{ branch.vlanId }}
+                    </span>
+                  </p>
+                  <p class="tree-branch-meta">{{ branch.branchKind === 'poe' ? 'PoE branch' : 'Access branch' }}</p>
+                  <p class="tree-branch-meta tree-branch-meta--route" *ngIf="branch.crossesRooms">
+                    Cross-room route: {{ branch.roomRoute }}
+                  </p>
+                  <p class="tree-branch-meta">Trunk path: {{ branch.trunkPath }}</p>
+                  <div class="tree-member-connector"></div>
+                  <div class="tree-members" *ngIf="branch.memberLabels.length > 0">
+                    <span class="tree-member" *ngFor="let member of branch.memberLabels; trackBy: trackByMemberLabel">{{ member }}</span>
+                  </div>
+                  <p class="tree-branch-meta" *ngIf="branch.memberLabels.length === 0">No members discovered.</p>
+                </article>
+              </div>
+            </article>
+          </section>
+        </article>
+      </section>
+      <p class="network-line" *ngIf="data.rooms.length === 0">No room clusters to visualize.</p>
+    </section>
+  </article>
+</section>

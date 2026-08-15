@@ -1,0 +1,9 @@
+[policy]
+require_license = true
+require_tests = true
+require_ci = true
+require_contributing = true
+require_security_policy = true
+
+[paths]
+allow = ["src/assets/**"]
